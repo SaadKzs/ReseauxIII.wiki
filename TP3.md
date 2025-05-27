@@ -1,96 +1,134 @@
-3 – TP Réseaux IPv6
 
-## Exercice 1 : Configuration du routage OSPFv3 de base
+TP Réseaux – Semaine 3 : Routage IPv6 et Services
 
-### Objectifs :
-- Activer le routage IPv6 avec `ipv6 unicast-routing`
-- Attribuer un Router-ID (`router-id x.x.x.x`)
-- Activer OSPFv3 avec un process ID `10`
-- Associer chaque interface à OSPFv3 avec `ipv6 ospf 10 area 0`
+---
 
-### Commandes utilisées :
+## 🧪 Exercice 1 : OSPFv3 en zone unique
+
+### ✅ Objectif :
+Configurer OSPFv3 sur une topologie à trois routeurs et vérifier la connectivité entre les hôtes IPv6.
+
+### ⚙️ Commandes utilisées :
+
 ```bash
 R1(config)# ipv6 unicast-routing
+```
+> Active le routage IPv6 sur le routeur (obligatoire pour utiliser OSPFv3).
+
+```bash
 R1(config)# ipv6 router ospf 10
 R1(config-rtr)# router-id 1.1.1.1
-R1(config)# interface g0/0
+```
+> Crée le processus OSPFv3 avec un ID de processus 10 et attribue un router-id unique au routeur.
+
+```bash
 R1(config-if)# ipv6 ospf 10 area 0
 ```
-
-### Vérification :
-- `show ipv6 ospf neighbor`
-- `show ipv6 route ospf`
-- `ping` entre PC1, PC2, PC3
-
----
-
-## Exercice 2 : Analyse des paquets ND + configuration RIPng
-
-### Objectifs :
-- Utiliser `debug ipv6 nd` et `clear ipv6 neighbors` pour observer les Neighbor Discovery
-- Tester la résolution DNS avec `ping formation.lab`
-- Remplacer les routes statiques par RIPng
-
-### Commandes RIPng :
-```bash
-R1(config)# ipv6 router rip formation
-R1(config)# interface g0/1
-R1(config-if)# ipv6 rip formation enable
-```
-
----
-
-## Exercice 3 : SLAAC
-
-### Ce que tu devais apprendre :
-- SLAAC (Stateless Address Autoconfiguration) permet aux hôtes IPv6 de s’auto-configurer sans serveur DHCP.
-- L'adresse se construit à partir du préfixe envoyé par le routeur (RA).
-
----
-
-## Exercice 4 : DHCPv6 – Modes Stateless et Stateful
-
-### Objectifs :
-Configurer le réseau dans les 5 modes :
-1. SLAAC (Stateless autoconfiguration)
-2. Stateless DHCPv6 (le routeur fournit l’adresse + client demande DNS à un serveur)
-3. Stateful DHCPv6 (le serveur fournit adresse + DNS)
-4. Stateless DHCPv6 avec serveur générique
-5. Stateful DHCPv6 avec serveur générique
-
-### Exemple de configuration serveur :
-- Configurer pool DHCP :
-```text
-DNS: 2001:db8:cafe::1
-Prefix: 2001:db8:1:10::/64
-```
-
-- Configurer l'interface client en automatique (et décocher IPv4 si nécessaire)
-
----
-
-## Résumé des modes d’adressage IPv6 :
-
-| Mode             | Adresse IP       | Gateway         | DNS             |
-|------------------|------------------|------------------|------------------|
-| SLAAC            | RA (EUI-64)      | Link-local RA   | ✘                |
-| Stateless DHCPv6 | RA               | Link-local RA   | DHCPv6           |
-| Stateful DHCPv6  | DHCPv6           | DHCPv6 ou manuel| DHCPv6           |
-
----
-
-## Commandes utiles :
+> Active OSPFv3 sur une interface pour la zone 0.
 
 ```bash
-show ipv6 interface brief
-show ipv6 route
-debug ipv6 nd
-show ipv6 ospf neighbor
+R1# show ipv6 ospf neighbor
 ```
+> Affiche les voisins OSPFv3 détectés.
+
+```bash
+R1# show ipv6 route ospf
+```
+> Vérifie les routes OSPFv3 apprises dynamiquement.
 
 ---
 
-## Notes :
-- Le message `OSPFv3-4-AREA_MISMATCH` apparaît si deux routeurs ont des area différentes sur une même liaison.
-- Ne pas oublier de faire `no shutdown` sur les interfaces.
-- Pour désactiver les logs dans la console : `no logging console`
+## 🧪 Exercice 2 : Routage statique + résolution DNS
+
+### ✅ Objectif :
+Analyser les messages de découverte de voisin (ND) et tester la résolution DNS.
+
+### ⚙️ Commandes utilisées :
+
+```bash
+R1# debug ipv6 nd
+```
+> Affiche les messages de découverte de voisin pour le diagnostic (comme les annonces de routeur ou les requêtes NS/NA).
+
+```bash
+R1# clear ipv6 neighbors
+```
+> Supprime la table de voisins ND pour forcer une redécouverte (utile pour le dépannage).
+
+### 📌 Conclusion :
+On observe comment les hôtes obtiennent l'adresse du routeur par les annonces ND, et comment le DNS fonctionne pour résoudre un nom de domaine en IPv6.
+
+---
+
+## 🧪 Exercice 3 : DHCPv6 Stateless et Stateful
+
+### ✅ Objectif :
+Configurer différentes formes de DHCPv6 : SLAAC, Stateless et Stateful DHCPv6.
+
+### ⚙️ Points de configuration :
+
+- **SLAAC** : Configuration automatique de l’adresse IPv6 basée sur le préfixe reçu via RA (Router Advertisement).
+- **Stateless DHCPv6** : Le routeur annonce le préfixe mais les infos DNS sont données par un serveur DHCPv6.
+- **Stateful DHCPv6** : Toutes les infos (adresse IPv6 + DNS) sont données par le serveur DHCPv6.
+
+### ⚙️ Commandes serveur générique (stateful) :
+
+- Configurer l’interface :
+```bash
+Server config > Services > DHCPv6
+```
+- Choisir le pool, le DNS, et les paramètres de distribution (RA ou full DHCPv6).
+
+### Commandes clients :
+Sur les PC :
+- Menu `Desktop > IP Configuration` :
+  - Choisir `IPv6 Configuration > Automatic` ou `DHCP`.
+
+---
+
+## 🧪 Exercice 4 : Routage RIPng
+
+### ✅ Objectif :
+Remplacer les routes statiques par du routage dynamique RIPng.
+
+### ⚙️ Commandes utilisées :
+
+```bash
+R1(config)# ipv6 router rip FORMATION
+```
+> Crée le processus RIPng nommé `FORMATION`.
+
+```bash
+R1(config-if)# ipv6 rip FORMATION enable
+```
+> Active RIPng sur l’interface actuelle.
+
+```bash
+R1# show ipv6 rip
+```
+> Affiche les routes IPv6 apprises via RIPng.
+
+---
+
+## 📎 Résumé des commandes clés
+
+| Commande | Rôle |
+|---------|------|
+| `ipv6 unicast-routing` | Active le routage IPv6 |
+| `ipv6 router ospf <id>` | Démarre OSPFv3 |
+| `router-id <ip>` | Définit l'identifiant OSPF |
+| `ipv6 ospf <id> area <id>` | Lie l’interface à OSPFv3 |
+| `ipv6 rip <name> enable` | Active RIPng |
+| `debug ipv6 nd` | Analyse des messages de découverte |
+| `show ipv6 ospf neighbor` | Vérifie les voisins OSPF |
+| `show ipv6 route` | Affiche les routes IPv6 |
+
+---
+
+## 📌 Bilan semaine 3
+
+- ✅ Mise en place d’un routage dynamique (OSPFv3, RIPng)
+- ✅ Analyse des messages ND
+- ✅ Configuration de DHCPv6 (stateless, stateful)
+- ✅ Résolution DNS en IPv6
+
